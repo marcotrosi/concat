@@ -1,4 +1,4 @@
-.TH CONCAT 1 2022-05-27 0.1
+.TH CONCAT 1 2026-12-17 0.2
 
 .SH NAME
 concat \- concatenate file lines
@@ -6,11 +6,15 @@ concat \- concatenate file lines
 .SH SYNOPSIS
 
 .SY concat
-concat [\-vhlwne] [\-s <sep>] [\-g <num>] [\-S <sep>] [file]
+[\-vhlwne] [\-s <sep>] [\-g <num>] [\-S <sep>] [file]
 .YS
 
-A file cannot be passed when text is piped into
-.BR concat .
+If a file is given,
+.B concat
+reads it and ignores stdin.
+Without a file, or with
+.B \-
+as file, it reads from stdin.
 
 .SH DESCRIPTION
 Commandline program to concatenate file lines.
@@ -54,6 +58,41 @@ print version info
 .TP
 .B \-h
 print help text
+
+.SH EXIT STATUS
+.TP
+.B 0
+success
+.TP
+.B 1
+unknown option
+.TP
+.B 2
+no file given and stdin is a terminal
+.TP
+.B 3
+more than one file given
+.TP
+.B 4
+file could not be opened
+.TP
+.B 6
+option \fB\-s\fR needs a value
+.TP
+.B 7
+option \fB\-S\fR needs a value
+.TP
+.B 8
+option \fB\-g\fR needs a value
+.TP
+.B 9
+input could not be read
+.TP
+.B 10
+output could not be written
+.TP
+.B 11
+invalid group size
 
 .SH EXAMPLES
 .SS Simple Concatenation

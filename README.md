@@ -1,3 +1,5 @@
+<img width="2000" height="400" alt="concat" src="https://github.com/user-attachments/assets/cdaddc23-6104-48c0-91cb-581bf6b98851" />
+
 # concat
 
 Commandline program to concatenate file lines. Supports a separator string, removing empty lines, removing leading
@@ -21,7 +23,7 @@ that makes more sense.
 
     concat [-vhlwne] [-s <sep>] [-g <num>] [-S <sep>] [file]
 
-You can't pass a file when text is piped into `concat`.
+If a file is given, `concat` reads it and ignores stdin. Without a file, or with `-` as file, it reads from stdin.
 
 
 ## Options
