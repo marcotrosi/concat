@@ -1,13 +1,15 @@
+#define _POSIX_C_SOURCE 200809L /* getopt, fileno, isatty */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include <string.h>
 #include <errno.h>
+#include <limits.h>
 
 typedef char bool;
 #define true ((bool)1)
 #define false ((bool)0)
-#define MAX_SEP_LEN  512
 
 /* functions <<< */
 void printHelp(void)
@@ -35,7 +37,7 @@ void printUsage(void)
 
 void printVersion(void)
 {
-   printf("VERSION: 0.1\n");
+   printf("VERSION: 0.2\n");
 }
 
 void replEscSeq(char *str)
@@ -53,6 +55,7 @@ void replEscSeq(char *str)
          {
             case '\\':
                {
+                  str[wr] = '\\';
                   wr++;
                   break;
                }
@@ -70,6 +73,7 @@ void replEscSeq(char *str)
                }
             default:
                {
+                  str[wr] = '\\';
                   wr++;
                   str[wr] = str[rd];
                   wr++;
@@ -98,15 +102,18 @@ void replEscSeq(char *str)
 int main(int argc, char * const argv[])
 {
    
-   char separator[MAX_SEP_LEN] = {'\0'};
-   char groupsep[MAX_SEP_LEN]  = {'\n','\0'};
+   char noSep[]         = "";   /* arrays, because replEscSeq writes to them */
+   char defaultGrpSep[] = "\n";
+   char *separator  = noSep;
+   char *groupsep   = defaultGrpSep;
+   char *end        = NULL;
+   long value       = 0;
    FILE* input      = stdin;
    bool version     = false;
    bool help        = false;
    bool sep         = false;
    bool escape      = false;
-   bool nopipe      = false;
-   bool newline     = false;
+   bool newline     = true; /* at start of a line */
    bool printSep    = false;
    bool printGrpSep = false;
    bool emptylines  = false;
@@ -153,22 +160,24 @@ int main(int argc, char * const argv[])
             }
          case 'g':
             {
-               groupsize = atoi(optarg);
-               if(groupsize == 0)
+               value = strtol(optarg, &end, 10);
+               if((*end != '\0') || (value < 1) || (value > INT_MAX))
                {
                   fprintf(stderr, "concat error: invalid group size '%s'\n", optarg);
+                  return 11;
                }
+               groupsize = (int)value;
                break;
             }
          case 's':
             {
-               strncpy(separator, optarg, MAX_SEP_LEN-1); /* strncpy does not append \0 */
+               separator = optarg;
                sep = true;
                break;
             }
          case 'S':
             {
-               strncpy(groupsep, optarg, MAX_SEP_LEN-1); /* strncpy does not append \0 */
+               groupsep = optarg;
                break;
             }
          case ':':
@@ -217,43 +226,48 @@ int main(int argc, char * const argv[])
       replEscSeq(groupsep);
    }
 
-   if(isatty(fileno(stdin))) /* is connected to terminal, string not coming from pipe take second arg */
+   if((argc - optind) > 1)
    {
-      nopipe = true;
+      fprintf(stderr, "concat error: too many arguments\n");
+      printUsage();
+      return 3;
+   }
 
-      if((argc - optind) < 1)
+   if((argc - optind) == 1) /* file given, '-' means stdin */
+   {
+      if(strcmp(argv[optind], "-") != 0)
       {
-         fprintf(stderr, "concat error: too few arguments\n");
-         printUsage();
-         return 2;
-      }
-
-      if((argc - optind) > 1)
-      {
-         fprintf(stderr, "concat error: too many arguments\n");
-         printUsage();
-         return 3;
-      }
-
-      input = fopen(argv[argc-1], "r");
-      if(!input)
-      {
-         fprintf(stderr, "concat error: could not open file '%s'\n", argv[argc-1]);
-         return 4;
+         input = fopen(argv[optind], "r");
+         if(!input)
+         {
+            fprintf(stderr, "concat error: could not open file '%s': %s\n", argv[optind], strerror(errno));
+            return 4;
+         }
       }
    }
-   else /* program used in pipe take string from pipe */
+   else if(isatty(fileno(stdin))) /* no file and nothing piped or redirected */
    {
-      if((argc - optind) > 0)
-      {
-         fprintf(stderr, "concat error: too many arguments\n");
-         printUsage();
-         return 5;
-      }
+      fprintf(stderr, "concat error: too few arguments\n");
+      printUsage();
+      return 2;
    }
 
    while((character = fgetc(input)) != EOF)
    {
+      /* skip removed characters first, so that they don't trigger a pending separator */
+      if(newline)
+      {
+         if(whitespaces && ((character == ' ') || (character == '\t')))
+         {
+            continue;
+         }
+
+         if(emptylines && (character == '\n'))
+         {
+            continue;
+         }
+      }
+
       if(printSep)
       {
          fputs(separator, stdout);
@@ -268,11 +282,6 @@ int main(int argc, char * const argv[])
 
       if(character == '\n')
       {
-         if(emptylines && newline)
-         {
-            continue;
-         }
-
          newline = true;
 
          if(groupsize)
@@ -293,13 +302,15 @@ int main(int argc, char * const argv[])
       }
       else
       {
-         if(whitespaces && newline && ((character == ' ') || (character == '\t')))
-         {
-            continue;
-         }
          newline = false;
          fputc(character, stdout);
       }
+   }
+
+   if(ferror(input))
+   {
+      fprintf(stderr, "concat error: could not read input: %s\n", strerror(errno));
+      return 9;
    }
 
    if(addlf) /* add line feed to output */
@@ -307,7 +318,13 @@ int main(int argc, char * const argv[])
       fputc('\n', stdout);
    }
 
-   if(nopipe)
+   if((fflush(stdout) == EOF) || ferror(stdout))
+   {
+      fprintf(stderr, "concat error: could not write output\n");
+      return 10;
+   }
+
+   if(input != stdin)
    {
       fclose(input);
    }

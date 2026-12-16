@@ -21,7 +21,7 @@ that makes more sense.
 
     concat [-vhlwne] [-s <sep>] [-g <num>] [-S <sep>] [file]
 
-You can't pass a file when text is piped into `concat`.
+If a file is given, `concat` reads it and ignores stdin. Without a file, or with `-` as file, it reads from stdin.
 
 
 ## Options
