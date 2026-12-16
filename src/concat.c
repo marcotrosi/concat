@@ -6,10 +6,7 @@
 #include <string.h>
 #include <errno.h>
 #include <limits.h>
-
-typedef char bool;
-#define true ((bool)1)
-#define false ((bool)0)
+#include <stdbool.h>
 
 /* functions <<< */
 void printHelp(void)
