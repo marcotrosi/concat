@@ -1,3 +1,5 @@
+<img width="2000" height="400" alt="concat" src="https://github.com/user-attachments/assets/cdaddc23-6104-48c0-91cb-581bf6b98851" />
+
 # concat
 
 Commandline program to concatenate file lines. Supports a separator string, removing empty lines, removing leading
