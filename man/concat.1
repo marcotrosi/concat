@@ -1,4 +1,4 @@
-.TH CONCAT 1 2026-12-17 0.2
+.TH CONCAT 1 2026-12-17 0.3
 
 .SH NAME
 concat \- concatenate file lines
@@ -6,7 +6,7 @@ concat \- concatenate file lines
 .SH SYNOPSIS
 
 .SY concat
-[\-vhlwne] [\-s <sep>] [\-g <num>] [\-S <sep>] [file]
+[\-vhplwne] [\-s <sep>] [\-g <num>] [\-S <sep>] [file]
 .YS
 
 If a file is given,
@@ -18,9 +18,24 @@ as file, it reads from stdin.
 
 .SH DESCRIPTION
 Commandline program to concatenate file lines.
-Supports a separator string, removing empty lines, removing leading whitespaces, grouping and can be used in pipes.
+Supports a separator string, removing empty lines, removing leading whitespaces, grouping, joining paragraphs and can be used in pipes.
 
 .SH OPTIONS
+.TP
+.B \-p
+concat lines per paragraph.
+A paragraph ends at an empty line.
+Empty lines are kept, use
+.B \-l
+to remove them.
+Lines containing only spaces or tabs do not end a paragraph, unless
+.B \-w
+is given.
+.B \-S
+replaces the line break that ends a paragraph.
+Cannot be combined with
+.BR \-g .
+
 .TP
 .BR \-s " " \fIsep
 optional separator string
@@ -33,7 +48,11 @@ of lines
 
 .TP
 .BR \-S " " \fIsep
-optional group separator string (default is newline)
+optional group separator string (default is newline),
+used with
+.B \-g
+and
+.B \-p
 
 .TP
 .B \-e
@@ -75,6 +94,9 @@ more than one file given
 .TP
 .B 4
 file could not be opened
+.TP
+.B 5
+options \fB\-p\fR and \fB\-g\fR used together
 .TP
 .B 6
 option \fB\-s\fR needs a value
@@ -210,6 +232,39 @@ abc
 ---
 .br
 abc
+
+.SS Concatenate Paragraphs With \fI-p
+$ cat file
+.br
+first paragraph
+.br
+goes on here
+.br
+
+.br
+second one
+.br
+$ concat -p -s ' ' file
+.br
+first paragraph goes on here
+.br
+
+.br
+second one
+.br
+$ concat -p -l -s ' ' file
+.br
+first paragraph goes on here
+.br
+second one
+.br
+$ concat -p -l -s ' ' -e -S '\\n---\\n' file
+.br
+first paragraph goes on here
+.br
+---
+.br
+second one
 
 .SH AUTHOR
 Marco Trosi

@@ -3,7 +3,7 @@
 # concat
 
 Commandline program to concatenate file lines. Supports a separator string, removing empty lines, removing leading
-whitespaces, grouping and can be used in pipes.
+whitespaces, grouping, joining paragraphs and can be used in pipes.
 
 
 ## Background
@@ -21,16 +21,17 @@ that makes more sense.
 
 ## Usage
 
-    concat [-vhlwne] [-s <sep>] [-g <num>] [-S <sep>] [file]
+    concat [-vhplwne] [-s <sep>] [-g <num>] [-S <sep>] [file]
 
 If a file is given, `concat` reads it and ignores stdin. Without a file, or with `-` as file, it reads from stdin.
 
 
 ## Options
 
+    -p        concat lines per paragraph, empty lines are kept
     -s <sep>  optional separator string
     -g <num>  add group separator string after <num> of lines
-    -S <sep>  optional group separator string (default is newline)
+    -S <sep>  optional group separator string (default is newline), used with -g and -p
     -e        interpret some few escape sequences (\\,\t,\n)
     -l        remove empty lines
     -w        remove leading whitespaces
@@ -113,3 +114,25 @@ files the last comma would create a new empty column.
     ---
     abc
 
+### Concatenate Paragraphs With `-p`
+
+    $ cat file
+    first paragraph
+    goes on here
+
+    second one
+    $ concat -p -s ' ' file
+    first paragraph goes on here
+
+    second one
+    $ concat -p -l -s ' ' file
+    first paragraph goes on here
+    second one
+    $ concat -p -l -s ' ' -e -S '\n---\n' file
+    first paragraph goes on here
+    ---
+    second one
+
+A paragraph ends at an empty line. Empty lines are kept, use `-l` to remove them. Lines containing only spaces or tabs
+do not end a paragraph, unless `-w` is given. `-S` replaces the line break that ends a paragraph. `-p` cannot be
+combined with `-g`.

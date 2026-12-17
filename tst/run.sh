@@ -73,6 +73,27 @@ for size in abc 0 -2 2x '' 99999999999999999999; do
    check "-g '$size'"          11 ''                'a\nb\n'              -g "$size"
 done
 
+# paragraphs
+check "-p"                     0 'a b\n\nc\n'       'a\nb\n\nc\n'         -p -s ' '
+check "-p -l"                  0 'a b\nc\n'         'a\nb\n\nc\n'         -p -l -s ' '
+check "-p several empty lines" 0 'a\n\n\nb\n'       'a\n\n\nb\n'          -p
+check "-p -l several empty"    0 'a\nb\n'           'a\n\n\nb\n'          -p -l
+check "-p empty at edges"      0 '\na b\n\n'        '\na\nb\n\n'          -p -s ' '
+check "-p -l empty at edges"   0 'a b\n'            '\n\na\nb\n\n\n'      -p -l -s ' '
+check "-p keeps spaces line"   0 'a;  ;b\n'         'a\n  \nb\n'          -p -s ';'
+check "-p -w ends paragraph"   0 'a\n\nb\n'         'a\n  \nb\n'          -p -w -s ';'
+check "-p -n"                  0 'a b\nc'           'a\nb\n\nc\n'         -p -l -n -s ' '
+check "-p without separator"   0 'ab\n\ncd\n'       'a\nb\n\nc\nd\n'      -p
+check "-p -l -S"                0 'a b\n---\nc\n'  'a\nb\n\nc\n'         -p -l -s ' ' -e -S '\n---\n'
+check "-p -S keeps empty lines" 0 'a b |\nc\n'      'a\nb\n\nc\n'         -p -s ' ' -S ' |'
+check "-p -S several empty"    0 'a|\n\nb\n'        'a\n\n\nb\n'          -p -S '|'
+check "-p -l -S several empty" 0 'a|b\n'            'a\n\n\nb\n'          -p -l -S '|'
+check "-p -S not at the end"   0 'a\n'              'a\n\n'              -p -l -S '|'
+check "-p -S trailing empty"   0 'a|\n'             'a\n\n'              -p -S '|'
+check "-p -S leading empty"    0 '\na\n'            '\na\n'              -p -S '|'
+check "-p and -g"              5 ''                 'a\n'                 -p -g 2
+check "-g and -p"              5 ''                 'a\n'                 -g 2 -p
+
 # long separators
 long=$(printf '%0600d' 0)
 check "600 character -s"       0 "a${long}b\n"      'a\nb\n'              -s "$long"

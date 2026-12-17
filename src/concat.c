@@ -11,12 +11,13 @@
 /* functions <<< */
 void printHelp(void)
 {
-   printf("USAGE: concat [-vhlwne] [-s <sep>] [-g <num>] [-S <sep>] [file]\n");
+   printf("USAGE: concat [-vhplwne] [-s <sep>] [-g <num>] [-S <sep>] [file]\n");
    printf("\n");
    printf("OPTIONS:\n");
+   printf("  -p        concat lines per paragraph, empty lines are kept\n");
    printf("  -s <sep>  optional separator string\n");
    printf("  -g <num>  add group separator string after <num> of lines\n");
-   printf("  -S <sep>  optional group separator string (default is newline)\n");
+   printf("  -S <sep>  optional group separator string (default is newline), used with -g and -p\n");
    printf("  -e        interpret some few escape sequences (\\\\,\\t,\\n)\n");
    printf("  -l        remove empty lines\n");
    printf("  -w        remove leading whitespaces\n");
@@ -28,13 +29,13 @@ void printHelp(void)
 
 void printUsage(void)
 {
-   fprintf(stderr, "USAGE: concat [-vhlwne] [-s <sep>] [-g <num>] [-S <sep>] [file]\n");
+   fprintf(stderr, "USAGE: concat [-vhplwne] [-s <sep>] [-g <num>] [-S <sep>] [file]\n");
    fprintf(stderr, "run 'concat -h' for more information\n");
 }
 
 void printVersion(void)
 {
-   printf("VERSION: 0.2\n");
+   printf("VERSION: 0.3\n");
 }
 
 void replEscSeq(char *str)
@@ -101,27 +102,30 @@ int main(int argc, char * const argv[])
    
    char noSep[]         = "";   /* arrays, because replEscSeq writes to them */
    char defaultGrpSep[] = "\n";
-   char *separator  = noSep;
-   char *groupsep   = defaultGrpSep;
-   char *end        = NULL;
-   long value       = 0;
-   FILE* input      = stdin;
-   bool version     = false;
-   bool help        = false;
-   bool sep         = false;
-   bool escape      = false;
-   bool newline     = true; /* at start of a line */
-   bool printSep    = false;
-   bool printGrpSep = false;
-   bool emptylines  = false;
-   bool whitespaces = false;
-   bool addlf       = true;
-   int  groupsize   = 0;
-   int  groupcount  = 0;
+   char *separator      = noSep;
+   char *groupsep       = defaultGrpSep;
+   char *end            = NULL;
+   long value           = 0;
+   FILE* input          = stdin;
+   bool version         = false;
+   bool help            = false;
+   bool sep             = false;
+   bool escape          = false;
+   bool newline         = true; /* at start of a line */
+   bool paragraphs      = false;
+   bool inParagraph     = false; /* text printed since the last empty line */
+   bool printLf         = false; /* line feed pending, like printSep */
+   bool printSep        = false;
+   bool printGrpSep     = false;
+   bool emptylines      = false;
+   bool whitespaces     = false;
+   bool addlf           = true;
+   int  groupsize       = 0;
+   int  groupcount      = 0;
    int  opt;
    int  character;
 
-   while((opt = getopt(argc, argv, ":vhlwneg:s:S:")) != -1) /* <<< */
+   while((opt = getopt(argc, argv, ":vhplwneg:s:S:")) != -1) /* <<< */
    {
       switch(opt)
       {
@@ -133,6 +137,11 @@ int main(int argc, char * const argv[])
          case 'h':
             {
                help = true;
+               break;
+            }
+         case 'p':
+            {
+               paragraphs = true;
                break;
             }
          case 'l':
@@ -217,6 +226,12 @@ int main(int argc, char * const argv[])
       return 0;
    }
 
+   if(paragraphs && groupsize)
+   {
+      fprintf(stderr, "concat error: options -p and -g cannot be used together\n");
+      return 5;
+   }
+
    if(escape)
    {
       replEscSeq(separator);
@@ -259,10 +274,43 @@ int main(int argc, char * const argv[])
             continue;
          }
 
+         if(paragraphs && (character == '\n')) /* empty line */
+         {
+            if(inParagraph) /* end the paragraph with the group separator, like -g */
+            {
+               printGrpSep = true;
+               inParagraph = false;
+            }
+
+            if(!emptylines) /* the empty line is an output line of its own */
+            {
+               if(printGrpSep)
+               {
+                  fputs(groupsep, stdout);
+                  printGrpSep = false;
+               }
+
+               if(printLf)
+               {
+                  fputc('\n', stdout);
+               }
+               printLf = true;
+            }
+
+            printSep = false; /* no separator across paragraphs */
+            continue;
+         }
+
          if(emptylines && (character == '\n'))
          {
             continue;
          }
+      }
+
+      if(printLf)
+      {
+         fputc('\n', stdout);
+         printLf = false;
       }
 
       if(printSep)
@@ -300,6 +348,7 @@ int main(int argc, char * const argv[])
       else
       {
          newline = false;
+         inParagraph = true;
          fputc(character, stdout);
       }
    }
